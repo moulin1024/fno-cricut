@@ -9,6 +9,5 @@
 *.toc
 *.lof
 *.lot
-main.pdf
 build_preview/
 icml_style.zip
