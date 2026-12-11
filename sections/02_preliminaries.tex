@@ -11,7 +11,7 @@ Throughout, $d \in \{2, 3\}$ denotes the spatial dimension and $G_N := (\Z/N\Z)^
 Let $L \in \N$ be a fixed depth independent of grid resolution $N$. An $L$-layer FNO $\calN_N$ of channel width $W = W(N)$ on $G_N$ computes $v^{(1)}, \dots, v^{(L+1)} : G_N \to \R^W$ and $\hat{u} : G_N \to \R^{d_{\mathrm{out}}}$ via
 \begin{align}
 v^{(1)}(x) &= P\bigl(v^{(0)}(x)\bigr), \nonumber \\
-v^{(\ell+1)}(x) &= \sigma\!\left(W_\ell v^{(\ell)}(x) + \calF_N^{-1}\!\left(R_\ell \cdot \calF_N v^{(\ell)}\right)(x) + b_\ell\right), \label{eq:fno-layer} \\
+v^{(\ell+1)}(x) &= \sigma\bigl(W_\ell v^{(\ell)}(x) + \calF_N^{-1}(R_\ell \cdot \calF_N v^{(\ell)})(x) + b_\ell\bigr), \label{eq:fno-layer} \\
 \hat{u}(x) &= Q\bigl(v^{(L+1)}(x)\bigr), \nonumber
 \end{align}
 for $\ell = 1, \dots, L$, where $P, Q$ are pointwise affine (or constant-depth MLP) maps, $W_\ell \in \R^{W \times W}$ and $b_\ell \in \R^W$ are channel-mixing parameters, $\sigma$ is a pointwise activation (e.g., $\mathrm{ReLU}$ or $\mathrm{GELU}$), $\calF_N$ is the $d$-dimensional FFT on $G_N$, and $R_\ell(k) \in \C^{W \times W}$ is a spectral multiplier supported on modes $\calM_N \subseteq G_N$.
@@ -32,9 +32,9 @@ This class encompasses FNOs alongside fixed-depth attention and Transformer neur
 We study the divergence-form elliptic PDE $-\nabla \cdot (a(x)\nabla u(x)) = f(x)$ on the periodic $d$-torus, discretized on $G_N$ via conservative finite volumes (5-point stencil in 2D, 7-point stencil in 3D). Given a positive cell-centered coefficient field $a : G_N \to \R_{>0}$ with harmonic-mean edge transmissibility $a_{xy} := \frac{2a(x)a(y)}{a(x) + a(y)}$ between adjacent sites $x \sim y$, the discrete elliptic equation reads
 \begin{equation}
 \label{eq:discrete-pde}
-(\calL_a u)(x) := \frac{1}{h^2} \sum_{y \sim x} a_{xy}\,\bigl(u(x) - u(y)\bigr) = f(x), \qquad x \in G_N,
+(\calL_a u)(x) := \frac{1}{h^2} \sum_{y \sim x} a_{xy}\,\bigl(u(x) - u(y)\bigr) = f(x),
 \end{equation}
-where $f$ and $u$ satisfy the zero-mean conditions $\sum_{x \in G_N} f(x) = \sum_{x \in G_N} u(x) = 0$. The periodic grid aligns directly with the FFT domain of FNOs, while our barriers carry over verbatim to Dirichlet boundary conditions on $[0,1]^d$ and arithmetic-mean stencils (\cref{app:resistor}). We quantify heterogeneity via the \emph{contrast} $\kappa(a) := \max_x a(x) / \min_x a(x)$ and measure accuracy in the normalized discrete $L^2$ norm $\|u\|_{L^2(G_N)} := \bigl(N^{-d}\sum_{x \in G_N} |u(x)|^2\bigr)^{1/2}$.
+for all $x \in G_N$, where $f$ and $u$ satisfy the zero-mean conditions $\sum_{x \in G_N} f(x) = \sum_{x \in G_N} u(x) = 0$. The periodic grid aligns directly with the FFT domain of FNOs, while our barriers carry over verbatim to Dirichlet boundary conditions on $[0,1]^d$ and arithmetic-mean stencils (\cref{app:resistor}). We quantify heterogeneity via the \emph{contrast} $\kappa(a) := \max_x a(x) / \min_x a(x)$ and measure accuracy in the normalized discrete $L^2$ norm $\|u\|_{L^2(G_N)} := \bigl(N^{-d}\sum_{x \in G_N} |u(x)|^2\bigr)^{1/2}$.
 
 \begin{definition}[Uniform Elliptic PDE Solver]
 \label{def:uniform-solver}
