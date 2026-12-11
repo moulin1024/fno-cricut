@@ -18,8 +18,15 @@ The required trigonometric roots of unity $\cos(2\pi m/N)$ and $\sin(2\pi m/N)$ 
 \end{proof}
 
 \begin{proof}[Proof of \cref{thm:fno-tc0} and \cref{cor:generality}]
-Each FNO layer (\cref{eq:fno-layer}) performs four elementary operations in sequence: (i) the forward transform $\calF_N$, (ii) spectral channel mixing across $W = \poly(N)$ channels at each frequency, (iii) the inverse transform $\calF_N^{-1}$, and (iv) adding the pointwise skip connection and applying the activation $\sigma$. Operations (i) and (iii) lie in uniform $\TCz$ by \cref{lem:fft-tc0}; operation (ii) is a parallel batch of $W$-term inner products, hence in uniform $\TCz$ \citep{chandra1984constant}; and operation (iv) applies pointwise affine maps and a $\TCz$-computable activation (exact for $\mathrm{ReLU}$, and $p$-bit piecewise-polynomial approximations for $\mathrm{GELU}$). Since $\TCz$ is closed under constant-depth composition \citep{vollmer1999introduction}, composing $L = O(1)$ layers together with pointwise lifting $P$ and projection $Q$ stays in uniform $\TCz$ (or $\TCz/\poly$ when parameters are non-uniform advice strings). \cref{cor:generality} follows identically from composition closure.
+Each FNO layer (\cref{eq:fno-layer}) performs four elementary operations in sequence (illustrated in \cref{fig:app-tc0}a): (i) the forward transform $\calF_N$, (ii) spectral channel mixing across $W = \poly(N)$ channels at each frequency, (iii) the inverse transform $\calF_N^{-1}$, and (iv) adding the pointwise skip connection and applying the activation $\sigma$. Operations (i) and (iii) lie in uniform $\TCz$ by \cref{lem:fft-tc0}; operation (ii) is a parallel batch of $W$-term inner products, hence in uniform $\TCz$ \citep{chandra1984constant}; and operation (iv) applies pointwise affine maps and a $\TCz$-computable activation (exact for $\mathrm{ReLU}$, and $p$-bit piecewise-polynomial approximations for $\mathrm{GELU}$). Since $\TCz$ is closed under constant-depth composition \citep{vollmer1999introduction}, composing $L = O(1)$ layers together with pointwise lifting $P$ and projection $Q$ stays in uniform $\TCz$ (or $\TCz/\poly$ when parameters are non-uniform advice strings). \cref{cor:generality} follows identically from composition closure.
 \end{proof}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_app_tc0_circuit.pdf}
+\caption{\textbf{Constant-depth $\TCz$ simulation of fixed-depth FNOs versus $\Theta(\log N)$-depth multi-resolution operators.} \textbf{(a)} Every component of a fixed-depth FNO layer (FFT, spectral channel mixing, inverse FFT, pointwise skip, and activation) executes in constant threshold depth via unbounded fan-in arithmetic; composing $L = O(1)$ layers keeps the entire network inside $\TCz$. \textbf{(b)} By contrast, resolution-scaling multi-resolution hierarchies (such as $\Theta(\log N)$-level U-NOs, MgNOs, and algebraic multigrid operators) grow sequential depth logarithmically with $N$, escaping $\TCz$ with constant weight-tied parameter budgets.}
+\label{fig:app-tc0}
+\end{figure}
 
 \paragraph{Rounding stability of practical butterfly FFTs.}
 In practice, GPUs evaluate $\calF_N$ via $O(\log N)$ Cooley--Tukey butterfly stages \citep{cooley1965algorithm} with rounding after each stage. By classical backward-error analysis of the FFT \citep[Chapter~24]{higham2002accuracy}, the normwise discrepancy between a stage-rounded FFT and exact evaluation is $O(\log N \cdot 2^{-p})$. Since any fixed-depth FNO with $\poly(N)$-bounded weights and $O(1)$-Lipschitz activations is $\poly(N)$-Lipschitz, the cumulative end-to-end rounding difference is $O(\poly(N)\cdot 2^{-p})$. Choosing $p = C \log_2 N$ with a sufficiently large constant $C$ makes this discrepancy $o(1)$, well below the $\Theta(1)$ readout margin of \cref{prop:readout}.
@@ -38,10 +45,17 @@ Here $a = M^4$ acts as a near-ideal conductor, $a = M^2$ provides a reference ca
   \item A routing region $B \subset G_N$ disjoint from the pads, containing a high-conductivity subgraph $H$ ($a = M^4$) attached by single wires to $P_s$ and $P_t$, and never touching $P_g$.
   \item Two single-cell calibration bridges $c_0, c_1$ at conductivity $M^2$: $c_0$ joins one site $s_0 \in P_s$ to one site $g_0 \in P_g$, and $c_1$ joins one site $t_1 \in P_t$ to one site $g_1 \in P_g$, with all other neighbors insulating.
 \end{enumerate}
-We apply the instance-independent dipole current $I(x) = M^2(\mathbf{1}_s(x) - \mathbf{1}_g(x))$ and read out the mean potential gap between $P_t$ and $P_g$:
+We apply the instance-independent dipole current $I(x) = M^2(\mathbf{1}_s(x) - \mathbf{1}_g(x))$ and read out the mean potential gap between $P_t$ and $P_g$ (see \cref{fig:app-resistor}):
 \[
 \dpad(w) := \frac{1}{|P_t|}\sum_{x \in P_t} w(x) - \frac{1}{|P_g|}\sum_{x \in P_g} w(x).
 \]
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_app_resistor_divider.pdf}
+\caption{\textbf{Three-pad resistor network and equivalent voltage-divider readout (\cref{prop:readout}).} \textbf{(a)} Spatial layout on the periodic torus $G_N$: three macroscopic pads $P_s, P_g, P_t$ of side $N/4$ ($a = M^4$), two single-cell calibration bridges $c_0, c_1$ ($a = M^2$), and a disjoint routing region $B$ housing the connectivity subgraph $H$ ($a = M^4$) inside an insulating background ($a = 1$). \textbf{(b)} Equivalent lumped circuit: when $H$ is disconnected (NO), $c_0$ carries the full current $M^2$ and $P_t$ floats near ground ($\dpad \approx 0$); when $H$ connects $P_s$ to $P_t$ (YES), $c_0$ and $c_1$ divide the current equally ($\dpad \approx 1/2$), yielding a $\Theta(1)$ relative $L^2$ separation around threshold $\tau = 1/4$.}
+\label{fig:app-resistor}
+\end{figure}
 
 \begin{proof}[Proof of \cref{prop:readout}]
 Let $V := u(s) - u(g)$ be the source-to-ground voltage drop, and let
@@ -109,6 +123,13 @@ Replacing periodic boundaries with Dirichlet pins $u|_{P_s} = 1, u|_{P_g} = 0$ (
 \section{Explicit \texorpdfstring{$\ACz$}{AC0} Grid Embeddings in 2D and 3D}
 \label{app:embeddings}
 
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_app_embeddings_blueprint.pdf}
+\caption{\textbf{Blueprints of the crossing-free $\ACz$ conductivity embeddings in 2D and 3D.} \textbf{(a)} Recursive 2D alternating series-parallel H-tree (\cref{lem:embed-2d}): $3\times 3$ leaf switches compose horizontally in series ($\land$ via a 1-cell center join) and vertically in parallel ($\lor$ via 1-column fork/merge buses separated by a 1-cell insulating row). \textbf{(b)} 3D layered wire-arch embedding for $n=4$ (\cref{lem:embed-3d}): floor vertex buses at $x = 2v$, vertical diagonal pillars at $(2v, 2v, z)$, and elevated edge arches in slice $y = 2i$ at height $z = 2j$. Even coordinates guarantee $\ell_1 \ge 2$ clearance both between nested arches in the same slice (e.g., $(0,2)$ and $(0,3)$ in $y=0$) and across disjoint slices (e.g., $(1,3)$ in $y=2$).}
+\label{fig:app-embeddings}
+\end{figure}
+
 \begin{lemma}[2D Alternating Series-Parallel H-Tree Embedding of $\BFV$]
 \label{lem:embed-2d}
 Every balanced $\{\land, \lor\}$-formula $\varphi$ of depth $2k = O(\log n)$ can be mapped in $\ACz$ to a crossing-free conductivity subgraph $H_\varphi$ inside a $W_k \times H_k$ grid box with $W_k, H_k = O(2^k) = \poly(n)$ such that its left and right terminals are connected by a high-conductivity path if and only if $\varphi = 1$.
@@ -124,7 +145,7 @@ The bounding-box dimensions satisfy the recurrence
 \[
 W_k = 2 W_{k-1} + 3, \qquad H_k = 2 H_{k-1} + 1,
 \]
-giving $W_k, H_k = \Theta(2^k) = \poly(n)$ with zero wire crossings (visualized in \cref{fig:embeddings}a). By construction, the recursive horizontal/vertical splits depend only on fixed coordinate bit-slices of $(x, y)$, so deciding whether any grid cell is a fixed routing wire or a specific leaf switch checks only constant-depth coordinate predicates and at most one input bit, placing the construction in $\ACz$.
+giving $W_k, H_k = \Theta(2^k) = \poly(n)$ with zero wire crossings (schematically shown in \cref{fig:app-embeddings}a and rendered at $N=64$ in \cref{fig:embeddings}a). By construction, the recursive horizontal/vertical splits depend only on fixed coordinate bit-slices of $(x, y)$, so deciding whether any grid cell is a fixed routing wire or a specific leaf switch checks only constant-depth coordinate predicates and at most one input bit, placing the construction in $\ACz$.
 \end{proof}
 
 \begin{lemma}[3D Crossing-Free Layered Wire-Arch Embedding of $\USTCON$]
@@ -133,7 +154,7 @@ Every undirected graph $G = (\{0, \dots, n-1\}, E)$ with adjacency matrix $A \in
 \end{lemma}
 
 \begin{proof}
-Intuitively, we lay $n$ parallel vertex bus lines flat on the floor plane $z=0$, raise a vertical pillar at each diagonal position $(2v, 2v)$, and route every present edge $(i, j)$ ($i < j$) as a private elevated overpass arch inside its own slice $y = 2i$ at height $z = 2j$ (visualized in \cref{fig:embeddings}d). Formally, in local coordinates $(x, y, z) \in \{0, \dots, 2n-2\}^3$, a cell is set to conductivity $M^4$ if and only if it belongs to one of:
+Intuitively, we lay $n$ parallel vertex bus lines flat on the floor plane $z=0$, raise a vertical pillar at each diagonal position $(2v, 2v)$, and route every present edge $(i, j)$ ($i < j$) as a private elevated overpass arch inside its own slice $y = 2i$ at height $z = 2j$ (illustrated for $n=4$ in \cref{fig:app-embeddings}b and rendered at $N=32$ in \cref{fig:embeddings}d). Formally, in local coordinates $(x, y, z) \in \{0, \dots, 2n-2\}^3$, a cell is set to conductivity $M^4$ if and only if it belongs to one of:
 \begin{align*}
 \text{Vertex buses:}   &\quad \{(2v,\, y,\, 0) : 0 \le y \le 2n-2\}, && v \in \{0,\dots,n-1\}, \\
 \text{Vertex pillars:} &\quad \{(2v,\, 2v,\, z) : 0 \le z \le 2n-2\}, && v \in \{0,\dots,n-1\}, \\
