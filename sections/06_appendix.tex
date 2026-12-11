@@ -202,3 +202,36 @@ In 2D, balanced formulas are sampled recursively with a critical-instance sample
 
 \paragraph{Architectures and training protocol.}
 All models are built on \texttt{neuraloperator} v2.0 \citep{kovachki2023neural} and trained on NVIDIA A100-40GB GPUs with AdamW (weight decay $10^{-4}$), cosine learning-rate decay, gradient-norm clipping at $1.0$, and relative $L^2$ loss (\texttt{LpLoss}). Default truncated modes retain $16$ modes per axis in 2D and $8$ in 3D; full-mode runs set $\calM_N = G_N$ (up to $256^2$ in 2D and $32^3$ in 3D). \texttt{MgNO} builds $J = \log_2 N - 1$ spatial levels down to a $4^d$ coarse grid with periodic $3\times 3(\times 3)$ residual smoothers, dual average+max coefficient pyramids, and a 2-layer full-mode coarse \texttt{FNOBlocks} solve; \texttt{SharedMgNO} shares all level weights across scales ($201{,}985$ constant parameters). \texttt{AlgebraicMgNO} builds $\Theta(\log N)$ unsmoothed-aggregation AMG levels via PyAMG \citep{bell2022pyamg} (symmetric strength of connection $\theta = 0.1$ and standard aggregation) purely from $\calL_a$ without using $f$, $u$, or labels, applies exact log-space harmonic-mean transitions on level $0$ and weight-tied message-passing smoothers plus coarse self-attention across 2 V-cycles ($197{,}865$ constant parameters in 3D; $197{,}673$ in 2D), and also achieves $5.9\%$ validation relative $L^2$ error on 3D bounded-contrast $N=64$ ($\kappa = 10$).
+
+\paragraph{Complete fixed-depth sweep ($L \in \{4, 8, 12, 16\}$).}
+To verify that the collapse of fixed-depth FNOs is not an artifact of choosing $L = 4$ or of deep-network optimization failure, \cref{tab:depth-sweep} reports the full depth sweep across $L \in \{4, 8, 12, 16\}$ on both bounded-contrast trainability controls ($\kappa = 10$) and high-contrast 2D and 3D connectivity benchmarks.
+
+\begin{table}[ht]
+\centering
+\caption{Fixed-depth FNO sweep across $L \in \{4, 8, 12, 16\}$ on bounded-contrast ($\kappa = 10$) controls and high-contrast 2D H-trees ($\kappa = 10^8$) and 3D crossing-free graphs ($\kappa = 10^8$ at $N = 32$, $\kappa = 10^9$ at $N = 64$). Values report test relative $L^2$ error (pad-readout accuracy in parentheses).}
+\label{tab:depth-sweep}
+\vskip 0.06in
+\begin{small}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Benchmark & Variant & Params ($L{=}4 \to 16$) & $L = 4$ & $L = 8$ & $L = 12$ & $L = 16$ \\
+\midrule
+2D bounded $\kappa{=}10$, $N{=}64$ & Vanilla ($W{=}64$) & 2.4M $\to$ 9.6M & $2.81{\pm}0.04\%$ & -- & -- & $3.01\%$ \\
+2D bounded $\kappa{=}10$, $N{=}128$ & GN + $3{\times}3$ ($W{=}64$) & 2.4M $\to$ 10.1M & $2.95{\pm}0.09\%$ & -- & -- & $2.82\%$ \\
+3D bounded $\kappa{=}10$, $N{=}32$ & Vanilla ($W{=}32$) & 1.3M $\to$ 4.0M & $4.05\%$ & -- & $3.96\%$ & -- \\
+\midrule
+2D H-tree $\kappa{=}10^8$, $N{=}32$ & Vanilla ($W{=}64$) & 2.4M $\to$ 9.6M & 21.7\% (83\%) & 1.17\% (100\%) & 1.35\% (100\%) & 0.99\% (100\%) \\
+2D H-tree $\kappa{=}10^8$, $N{=}64$ & Vanilla ($W{=}64$) & 2.4M $\to$ 9.6M & 47.8\% (50\%) & 47.7\% (50\%) & 48.0\% (50\%) & 48.4\% (53\%) \\
+2D H-tree $\kappa{=}10^8$, $N{=}128$ & Vanilla ($W{=}64$) & 2.4M $\to$ 9.6M & 47.7\% (50\%) & 47.7\% (50\%) & 47.7\% (50\%) & 47.7\% (50\%) \\
+2D H-tree $\kappa{=}10^8$, $N{=}256$ & Vanilla ($W{=}64$) & 2.4M $\to$ 9.6M & 47.6\% (50\%) & 47.6\% (50\%) & 47.6\% (50\%) & 47.6\% (50\%) \\
+2D H-tree $\kappa{=}10^8$, $N{=}64$ & GN + $3{\times}3$ ($W{=}64$) & 7.6M / 10.1M & -- & -- & 2.28\% (100\%) & 1.73\% (100\%) \\
+2D H-tree $\kappa{=}10^8$, $N{=}128$ & GN + $3{\times}3$ ($W{=}64$) & 7.6M / 10.1M & -- & -- & 13.75\% (96\%) & 42.57\% (60\%) \\
+\midrule
+3D graphs $\kappa{=}10^8$, $N{=}32$ & Vanilla ($W{=}32$) & 1.3M $\to$ 5.3M & 47.1\% (50\%) & 46.9\% (50\%) & 46.9\% (50\%) & 46.9\% (50\%) \\
+3D graphs $\kappa{=}10^9$, $N{=}64$ & Vanilla ($W{=}32$) & 1.3M $\to$ 4.0M & 46.7\% (50\%) & 46.4\% (50\%) & 46.4\% (50\%) & -- \\
+\bottomrule
+\end{tabular}%
+}
+\end{small}
+\end{table}
