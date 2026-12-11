@@ -1,0 +1,99 @@
+\section{Complexity Barriers}
+\label{sec:barriers}
+
+We now present our main impossibility results. We first show that fixed-depth FNOs, and any fixed-depth $\TCz$-layer neural operator, lie inside $\TCz$ (\cref{sec:barriers-tc0}). We then lift discrete resistor-network connectivity into a macroscopic $L^2$ PDE signal (\cref{sec:barriers-resistor}) and embed $\BFV$ in 2D and $\USTCON$ in 3D to obtain our conditional barriers (\cref{sec:barriers-2d3d}). All precision bounds, leakage inequalities, and explicit coordinate constructions are deferred to \cref{app:tc0,app:resistor,app:embeddings}.
+
+\subsection{Fixed-Depth FNOs and General Neural Operators Lie in \texorpdfstring{$\TCz$}{TC0}}
+\label{sec:barriers-tc0}
+
+Each FNO layer applies the $d$-dimensional FFT $\calF_N$, performs spectral channel mixing, and applies the inverse FFT $\calF_N^{-1}$. Even though an FFT provides a global receptive field across all $M = N^d$ grid sites in every layer, it remains computable in constant circuit depth.
+
+\begin{theorem}[Fixed-Depth FNOs Lie in $\TCz$]
+\label{thm:fno-tc0}
+Let $\{\calN_N\}_{N \ge 1}$ be a family of fixed-depth ($L = O(1)$) FNOs on $G_N$ with polynomial channel width $W(N) = \poly(N)$, up to full spectral modes $\calM_N = G_N$, bounded $p(N)$-bit precision ($p(N) = \poly(N)$), and a $\TCz$-computable activation $\sigma$. Then $\{\calN_N\}$ lies in $\TCz$ for uniform parameter families and in $\TCz/\poly$ for non-uniform parameter families.
+\end{theorem}
+
+\begin{proof}[Proof intuition]
+Over $p$-bit fixed-point arithmetic, multiplication and iterated summation of $\poly(N)$ numbers both lie in uniform $\TCz$ \citep{chandra1984constant,hesse2002uniform}. Because every output entry of the FFT $\calF_N$ is a linear combination of $M = \poly(N)$ grid values, and spectral channel mixing sums over $W = \poly(N)$ channels, unbounded fan-in threshold circuits compute $\calF_N$, channel mixing, $\calF_N^{-1}$, skip connections, and pointwise activations in parallel in constant depth. Composing $L = O(1)$ layers therefore stays within $\TCz$ (respectively $\TCz/\poly$). Full precision and rounding details appear in \cref{app:tc0}.
+\end{proof}
+
+By the same composition closure of $\TCz$, the barrier is not specific to Fourier layers.
+
+\begin{corollary}[Architectural Generality]
+\label{cor:generality}
+Every $\TCz$-layer fixed-depth neural operator (\cref{def:tc0-no}) lies in $\TCz$ (or $\TCz/\poly$ in the non-uniform regime).
+\end{corollary}
+
+\begin{table}[t]
+\centering
+\caption{Circuit complexity classification of neural operator families at bounded precision. Global single-layer receptive fields and constant-level multi-resolution hierarchies remain trapped in $\TCz$; escaping requires depth to grow with resolution $N$.}
+\label{tab:arch-tc0}
+\vskip 0.08in
+\begin{small}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Architecture Family & Layers in $\TCz$? & Depth & Ceiling \\
+\midrule
+Fixed-depth FNO (poly width, full modes) & Yes & $O(1)$ & $\TCz$ (\cref{thm:fno-tc0}) \\
+Fixed-depth Attention NO (OFormer, Transolver) & Yes & $O(1)$ & $\TCz$ (\cref{cor:generality}) \\
+Fixed-depth DeepONet \& GNO / MPNN & Yes & $O(1)$ & $\TCz$ (\cref{cor:generality}) \\
+Constant-level U-NO (fixed levels) & Yes & $O(1)$ & $\TCz$ (\cref{cor:generality}) \\
+\midrule
+Resolution-scaling U-NO / MgNO & Yes & $\Theta(\log N)$ & Escapes $\TCz$ \\
+Weight-tied recurrent / iterative NOs & Yes & $\omega(1)$ & Escapes $\TCz$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{small}
+\vskip -0.05in
+\end{table}
+
+\subsection{From Resistor Networks to Macroscopic \texorpdfstring{$L^2$}{L2} PDE Separation}
+\label{sec:barriers-resistor}
+
+Classically, the finite-volume elliptic system $\calL_a u = f$ on $G_N$ is identical to Kirchhoff's current law on the weighted grid resistor network $(G_N, \{a_{xy}\})$ with current injection $I(x) = h^2 f(x)$ \citep{doyle1984random}. However, a potential change at a single node carries $L^2$ weight $N^{-d}$ and cannot obstruct a solver evaluated in relative $L^2$ norm (\cref{def:uniform-solver}).
+
+To amplify graph connectivity into a macroscopic $L^2$ difference, we place a three-pad voltage divider inside $G_N$ separated by an insulating background ($a = 1$): three large cubic conductive pads $P_s$ (source), $P_g$ (ground), and $P_t$ (probe), each occupying a constant fraction of the grid, alongside a routing region $B$ holding a high-conductivity subgraph $H$ attached to $P_s$ and $P_t$, and two calibration bridges linking $P_s$ to $P_g$ and $P_t$ to $P_g$ at intermediate conductance. Driving the circuit with a single fixed dipole forcing $f_N$ between $P_s$ and $P_g$ yields a clean voltage-divider effect across the entire probe pad $P_t$: when $P_s$ and $P_t$ are connected through $H$, the mean potential difference $\dpad(u) := |P_t|^{-1}\sum_{x \in P_t} u(x) - |P_g|^{-1}\sum_{x \in P_g} u(x)$ approaches $\frac{1}{2}$; when disconnected, background leakage is negligible and $\dpad(u) \to 0$.
+
+\begin{proposition}[Macroscopic $L^2$ Readout Separation]
+\label{prop:readout}
+For the three-pad grid construction above, there exist polynomial contrast $\kappa(N) = \poly(N)$ (representable in $O(\log N)$ bits), an instance-independent zero-mean dipole forcing $f_N$, and a dimension-dependent constant $\varepsilon_0 > 0$ such that any prediction $\hat{u}$ satisfying $\|\hat{u} - u\|_{L^2(G_N)} \le \varepsilon_0 \|u\|_{L^2(G_N)}$ yields $\dpad(\hat{u}) > \frac{1}{4}$ whenever $P_s$ and $P_t$ are connected in $H$, and $\dpad(\hat{u}) < \frac{1}{4}$ whenever they are disconnected.
+\end{proposition}
+
+\begin{proof}[Proof intuition]
+With wire conductivity much larger than calibration conductance, which in turn dominates total insulator leakage across the grid, Dirichlet-energy bounds ensure each conductive pad is nearly equipotential and Kirchhoff's law enforces the $\frac{1}{2}$ versus $0$ voltage-divider gap across all of $P_t$. Because $P_t$ and $P_g$ occupy a constant fraction of $G_N$, Cauchy--Schwarz turns any constant-relative-$L^2$ approximation into a strict separation of $\dpad(\hat{u})$ around $\frac{1}{4}$. Exact scaling ($\kappa = M^4$, $\varepsilon_0 = \frac{1}{10\cdot 2^d}$) and energy-leakage proofs are given in \cref{app:resistor}.
+\end{proof}
+
+\subsection{Conditional Complexity Barriers in 2D and 3D}
+\label{sec:barriers-2d3d}
+
+Combining \cref{prop:readout} with crossing-free $\ACz$-computable embeddings of hard connectivity problems inside the routing region $B$ yields our main complexity barriers.
+
+\begin{theorem}[Conditional Complexity Barriers]
+\label{thm:main-barrier}
+Suppose a fixed-depth FNO, or any $\TCz$-layer fixed-depth neural operator, uniformly solves the $d$-dimensional discrete elliptic PDE over polynomial contrast $\kappa(N) = \poly(N)$ to relative $L^2$ accuracy $\varepsilon \le \varepsilon_0$ for the fixed dipole forcing $f_N$. Then:
+\begin{enumerate}
+  \item \emph{(2D Barrier)} For $d = 2$, $\NCone = \TCz$ (for uniform parameters) and $\NCone \subseteq \TCz/\poly$ (for non-uniform parameters).
+  \item \emph{(3D Barrier)} For $d = 3$, $\Logspace = \TCz$ (for uniform parameters) and $\Logspace \subseteq \TCz/\poly$ (for non-uniform parameters).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof intuition]
+In both dimensions, deciding the target problem requires three $\TCz$ stages: (i) mapping the discrete input to the high-contrast coefficient field $a$ on $G_N$ in $\ACz \subseteq \TCz$, (ii) evaluating the fixed-depth neural operator $\hat{u} = \calN_N(a, f_N)$ in $\TCz$ (\cref{thm:fno-tc0} and \cref{cor:generality}), and (iii) thresholding the pad average $\dpad(\hat{u}) > \frac{1}{4}$ via a single iterated sum in $\TCz$ (\cref{prop:readout}).
+
+For $d = 2$, we reduce $\BFV$ ($\NCone$-complete) by normalizing a balanced Boolean formula into alternating $\land$/$\lor$ layers and applying Shannon's series-parallel correspondence: $\land$-gates place sub-networks horizontally in series, $\lor$-gates stack them vertically in parallel, and leaf literals act as local conductive or insulating switches. Alternating horizontal and vertical splits produces a crossing-free H-tree layout on a $\poly(n) \times \poly(n)$ grid whose cell conductivities depend only on fixed coordinate bit-slices and one leaf bit, making the mapping computable in $\ACz$.
+
+For $d = 3$, we reduce $\USTCON$ ($\Logspace$-complete) directly for arbitrary undirected graphs on $n$ vertices. Aligning vertex bus lines along one plane ($z = 0$) and routing each present edge $(i, j)$ as an elevated wire arch inside its own dedicated slice ($y = 2i$, height $z = 2j$) embeds any graph into an $O(n)^3$ grid with zero crossings and at least one insulating cell separating all non-incident wires. Testing each cell requires checking only coordinate parities and a single adjacency entry, again in $\ACz$. Complete coordinate constructions and adjacency proofs appear in \cref{app:embeddings}.
+\end{proof}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.84\textwidth]{figures/fig2_embeddings_potentials.pdf}
+\vskip -0.10in
+\caption{Three-pad resistor-network embeddings and exact solved elliptic potentials $u(x) - \bar{u}(P_g)$ from our experimental datasets (\cref{sec:exp}). \textbf{Top row (2D, $N=64, \kappa=10^8$):} (a) planar H-tree conductivity field encoding a depth-6 balanced Boolean formula coupled to pads $P_s, P_g, P_t$; (b) connected (YES) potential showing the voltage-divider plateau $\dpad = 0.496$; (c) disconnected (NO) potential showing $\dpad = 0.002$. \textbf{Bottom row (3D, $N=32, n=10, \kappa=10^8$):} (d) crossing-free layered wire-arch embedding of a 2-regular graph; (e--f) mid-plane potential slices ($z=5$) contrasting a single Hamiltonian cycle (YES, $\dpad = 0.492$) against two disjoint cycles (NO, $\dpad = 0.039$).}
+\label{fig:embeddings}
+\vskip -0.05in
+\end{figure*}
+
+Much like $\mathsf{NP}$-hardness rules out polynomial-time algorithms under $\mathsf{P} \neq \mathsf{NP}$, \cref{thm:main-barrier} establishes a fundamental representational barrier under the widely believed separations $\TCz \subsetneq \NCone \subseteq \Logspace$. Concretely, if a fixed-depth FNO could uniformly solve high-contrast elliptic PDEs across resolutions, then a constant-depth neural network could evaluate arbitrary $O(\log n)$-depth Boolean formulas in 2D and solve arbitrary graph-traversal problems in 3D in constant parallel depth, collapsing sequential log-depth and log-space computation into constant-depth circuits. Because the result bounds the expressive power of the architecture itself, no amount of training data, improved optimization, wider channels, or full Fourier modes can overcome it: while an FFT gives every grid point a global receptive field in a single step, global linear mixing is distinct from sequentially tracing a meandering high-conductivity channel through a complex medium, which demands depth that grows with resolution. Finally, the jump from $\NCone$ in 2D to the strictly stronger $\Logspace$ barrier in 3D reflects a concrete geometric difference: undirected resistor networks admit no planar crossover gadget, preventing $\TCz$ circuits from laying out arbitrary graphs in 2D without crossings, whereas the third dimension lets all edges route simultaneously in disjoint planes.

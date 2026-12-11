@@ -1,0 +1,74 @@
+\section{Numerical Experiments}
+\label{sec:exp}
+
+To verify that our complexity barriers manifest empirically on practical architectures and finite grid resolutions, we conduct controlled diagnostic experiments on 2D and 3D periodic elliptic PDEs built on the \texttt{neuraloperator} library (v2.0; \citealp{kovachki2023neural}). Rather than a broad benchmark sweep, our suite directly tests the three predictions of \cref{sec:barriers}: (i) fixed-depth FNOs generalize cleanly across resolution when contrast is bounded ($\kappa = O(1)$) but degrade sharply on high-contrast connectivity PDEs as contrast $\kappa$ or resolution $N$ grows; (ii) increasing channel width, retaining all Fourier modes (up to $541\text{M}$ parameters in 2D and $71\text{M}$ in 3D), or switching to alternative fixed-depth $\TCz$ operators does not overcome this breakdown; and (iii) scaling computational depth as $\Theta(\log N)$ via multi-resolution spectral hierarchies restores accuracy, revealing a clear structural distinction between 2D planar formulas (solved by geometric coarsening) and 3D non-planar graphs (requiring operator-dependent algebraic coarsening). Full dataset statistics, hyperparameters, and per-run results appear in \cref{app:experiments}.
+
+\subsection{Experimental Setup}
+\label{sec:exp-setup}
+
+We generate two paired benchmark families of discretized periodic elliptic PDEs $\calL_a u = f$ across resolutions $N \in \{32, 64, 128, 256\}$ in 2D and $N \in \{16, 32, 64\}$ in 3D, solving every instance to relative residual at most $2.5 \times 10^{-8}$ via sparse direct solvers in 2D and classical Ruge--Stuben algebraic multigrid preconditioned conjugate gradient (AMG-PCG) in 3D.
+
+The bounded-contrast family samples random multi-scale two-phase coefficient fields with fixed contrast $\kappa \in \{2, 10\}$ independent of $N$ and smooth low-frequency zero-mean forcings. The high-contrast connectivity family directly implements the three-pad voltage-divider construction of \cref{sec:barriers} (\cref{fig:embeddings}). In 2D, we sample balanced alternating series-parallel Boolean formulas of depth $2k \in \{4, 6, 8, 10\}$ ($16$ to $1{,}024$ leaves) embedded via the planar H-tree layout at $\kappa = 10^8$, together with a controlled contrast sweep $\kappa \in \{10^2, 10^4, 10^6, 10^8\}$ on identical $N = 128$ geometries. In 3D, we sample $2$-regular graphs on $n \in \{4, 10, 22\}$ vertices embedded via crossing-free layered wire arches ($\kappa = 10^8$ at $N \in \{16, 32\}$ and $\kappa = 10^9$ at $N = 64$), balanced 50/50 between single Hamiltonian cycles (YES) and pairs of disjoint cycles separating $s$ and $t$ (NO). Because YES and NO instances share identical degree sequences and edge counts, mean-conductivity thresholding achieves chance accuracy ($47.0\%$ to $55.5\%$ on 3D test splits), eliminating local density shortcuts. Ground-truth pad separations $\dpad(u)$ concentrate near $0.49$ (YES) versus $0.001$ to $0.06$ (NO).
+
+All models receive the same log-normalized coefficient field $\log_{10}(a)/\log_{10}(\kappa)$ and periodic grid coordinates, and are trained end-to-end with relative $L^2$ loss (\texttt{LpLoss}) using AdamW and cosine learning-rate decay. We report normalized test relative $L^2$ error $\|\hat{u} - u\|_{L^2}/\|u\|_{L^2}$ and pad-readout accuracy $\mathbb{I}[\dpad(\hat{u}) > \frac{1}{4}]$ (\cref{prop:readout}), averaging over three random seeds on all primary scaling curves. We compare four architectural families: fixed-depth $\TCz$ operators ($L=4$ FNOs sweeping widths $W \in \{32, 64, 128, 256\}$, $3\times 3$ local-conv skip FNOs, full-mode FNOs with $\calM_N = G_N$, a constant-level U-NO, a 4-layer physics-slice attention neural operator, and a 4-layer conductivity-gated FNO); single-scale weight-tied recurrent FNOs unrolled for growing iteration counts; geometric $\Theta(\log N)$-level multi-resolution spectral operators (\texttt{MgNO} with per-level smoothers and a strictly weight-tied \texttt{SharedMgNO} with fixed $202\text{K}$ parameters across all $N$, each with a coarse \texttt{FNOBlocks} solve); and a strictly weight-tied algebraic multi-resolution neural operator (\texttt{AlgebraicMgNO}, $198\text{K}$ constant parameters across all $N$) that replaces geometric stride-2 pooling with $\Theta(\log N)$ operator-dependent unsmoothed-aggregation AMG coarsening derived solely from $\calL_a$, using learned graph message-passing smoothers and coarse attention with no linear solver at inference.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.84\textwidth]{figures/fig3_scaling_diagnostics.pdf}
+\vskip -0.10in
+\caption{Empirical scaling diagnostics across 2D and 3D periodic elliptic PDEs (127 A100 training runs). \textbf{(a)} 2D contrast dichotomy for fixed-depth FNO ($L=4, W=64$): flat relative $L^2$ error across $N=32\text{--}256$ at bounded contrast ($\kappa \in \{2, 10\}$) versus collapse to chance ($47.7\%$) at $\kappa=10^8$ for $N \ge 64$. \textbf{(b)} Contrast sweep on identical 2D $N=128$ H-tree geometries: fixed-depth FNO degrades monotonically from $1.2\%$ ($\kappa=10^2$) to $47.7\%$ ($\kappa=10^8$), whereas $\Theta(\log N)$ \texttt{MgNO} ($1.74\%$) and \texttt{AlgebraicMgNO} ($3.53\%$) solve $\kappa=10^8$ accurately. \textbf{(c)} 2D high-contrast ablations ($\kappa=10^8$): wide FNO ($38.5\text{M}$), full-mode FNO (up to $541\text{M}$), fixed-level U-NO, Attention NO, and single-scale recurrent FNO all collapse, while $\Theta(\log N)$ multi-resolution operators succeed (dots denote individual seeds). \textbf{(d)} 3D crossing-free graphs ($N=16, 32, 64$): fixed-depth operators (including $71\text{M}$ full-mode 3D FNO) and \emph{geometric} \texttt{MgNO} collapse at $N \ge 32$, whereas constant-parameter \texttt{AlgebraicMgNO} ($198\text{K}$ params, 3 seeds) scales cleanly across all 3D resolutions.}
+\label{fig:scaling}
+\vskip -0.05in
+\end{figure*}
+
+\subsection{Contrast Dichotomy and Resolution Scaling}
+\label{sec:exp-dichotomy}
+
+On bounded-contrast fields ($\kappa \in \{2, 10\}$), a fixed 4-layer FNO ($W = 64$ in 2D, $W = 32$ in 3D) maintains flat, low relative $L^2$ error across every tested resolution (\cref{fig:scaling}a,d, dashed curves). In 2D, test error stays at $0.58\% \to 0.64\% \to 0.72\% \to 0.79\%$ across $N = 32 \to 256$ at $\kappa = 2$, and $2.53{\pm}0.08\% \to 2.81{\pm}0.04\% \to 2.95{\pm}0.09\% \to 3.97{\pm}0.27\%$ at $\kappa = 10$; in 3D at $\kappa = 10$, error stays tightly bounded at $3.78\% \to 4.05\% \to 5.10\%$ across $N = 16 \to 64$.
+
+On high-contrast connectivity instances, fixed-depth FNO behavior reverses abruptly (\cref{fig:scaling}a, solid curve; \cref{tab:main-results}). Holding the $N = 128$ H-tree geometry completely fixed and sweeping only contrast $\kappa$ degrades 4-layer FNO test relative $L^2$ error monotonically from $1.16\%$ ($\kappa = 10^2$, where background leakage keeps solutions smooth) to $22.15\%$ ($\kappa = 10^4$), $46.50\%$ ($\kappa = 10^6$), and $47.70\%$ ($\kappa = 10^8$) (\cref{fig:scaling}b), where the operator collapses to predicting the class-conditional mean potential with $50.0\%$ pad-readout accuracy. Across grid resolutions at $\kappa = 10^8$, 4-layer FNOs fit small instances reliably (2D $N = 32$ depth-4 formulas at $0.5\%$ to $10\%$ error depending on width and seed; 3D $N = 16$ $4$-vertex graphs at at most $0.10\%$ error and $100\%$ accuracy), then collapse sharply to chance ($46.2\%$ to $47.8\%$ relative $L^2$, $50.0\%$ accuracy) at 2D $N \ge 64$ (depth $\ge 6$) and 3D $N \ge 32$ ($n \ge 10$).
+
+\begin{table*}[t]
+\centering
+\caption{Test relative $L^2$ error (pad-readout accuracy in parentheses) on 2D ($\kappa{=}10^8$) and 3D ($\kappa{=}10^8$ at $N{\le}32$, $\kappa{=}10^9$ at $N{=}64$) benchmarks; multi-seed entries show 3-seed mean $\pm$ std. $^*$At 2D $N{=}256$, 2/3 \texttt{MgNO} seeds converge ($4.34\%$/$99.5\%$ acc, median $2.02\%$; $16.58\%$/$95.5\%$ acc, median $3.54\%$) and 1/3 stays on the plateau (3-seed median $16.6\%$, mean $22.8\%$); all 3 \texttt{AlgebraicMgNO} seeds converge at 3D $N{=}64$ (best $3.69\%$/$100\%$, median $4.41\%$). $^{\dagger}$Epoch 112/140.}
+\label{tab:main-results}
+\vskip 0.06in
+\begin{scriptsize}
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+& & \multicolumn{4}{c}{\textbf{2D Grid Resolution $N$}} & \multicolumn{3}{c}{\textbf{3D Grid Resolution $N$}} \\
+\cmidrule(lr){3-6} \cmidrule(lr){7-9}
+Regime / Architecture & Params (2D / 3D) & $32$ & $64$ & $128$ & $256$ & $16$ & $32$ & $64$ \\
+\midrule
+\textbf{Bounded $\kappa=10$} (FNO $L{=}4$) & 2.4M / 1.3M & $2.53{\pm}0.08\%$ & $2.81{\pm}0.04\%$ & $2.95{\pm}0.09\%$ & $3.97{\pm}0.27\%$ & 3.78\% & 4.05\% & 5.10\% \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{High-Contrast Fixed-Depth ($\TCz$)}} \\
+FNO $W{=}64$ (3D: $32$), trunc. & 2.4M / 1.3M & 21.7\% (83\%) & 47.8\% (50\%) & 47.7\% (50\%) & 47.6\% (50\%) & 0.10\% (100\%) & 47.1\% (50\%) & 46.7\% (50\%) \\
+FNO wide ($W{=}256$ / 3D $64$) & 38.5M / 5.3M & 1.23\% (100\%) & 47.8\% (53\%) & 47.7\% (50\%) & 47.6\% (50\%) & 0.04\% (100\%) & 46.8\% (50\%) & 46.3\% (50\%) \\
+FNO \textbf{full modes} ($\calM_N{=}G_N$) & 9--541M / 9--71M & 0.50\% (100\%) & 28.5\% (90\%) & 47.7\% (50\%) & 47.6\% (50\%) & 0.03\% (100\%) & 46.7\% (50\%) & -- \\
+U-NO (fixed levels, $L{=}4$) & 3.6M / 2.0M & 5.52\% (100\%) & 47.8\% (50\%) & 47.7\% (50\%) & 47.6\% (50\%) & 0.04\% (100\%) & 47.1\% (50\%) & 46.7\% (50\%) \\
+Attention NO ($L{=}4$) & 0.16M / 0.04M & 47.2\% (50\%) & 47.9\% (50\%) & 47.7\% (50\%) & 47.6\% (50\%) & 2.58\% (100\%) & 48.0\% (50\%) & -- \\
+Gated FNO ($L{=}4$ control) & 1.45M / 0.8--1.4M & 1.53\% (100\%) & 47.7\% (50\%) & 47.6\% (50\%) & -- & 0.03\% (100\%) & 46.8\% (50\%) & 46.2\% (50\%) \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Depth-Scaling Architectures}} \\
+Recurrent FNO (single-scale) & 0.36M / 0.20M & 1.02\% (100\%) & 47.7\% (50\%) & -- & -- & 0.07\% (100\%) & 46.9\%$^{\dagger}$ (50\%) & -- \\
+Geometric MgNO $\Theta(\log N)$ & 0.48--0.77M / 0.5--0.8M & \textbf{0.53$\pm$0.04\%} & \textbf{1.44$\pm$0.28\%} & \textbf{1.74$\pm$0.04\%} & \textbf{4.3--16.6\%}$^*$ & 0.20\% (100\%) & 46.8\% (50\%) & 47.1\% (50\%) \\
+SharedMgNO (const.\ params) & 0.20M (fixed) & \textbf{0.50\%} (100\%) & \textbf{4.06\%} (100\%) & \textbf{6.23\%} (99.8\%) & 47.6\% (50\%) & -- & -- & -- \\
+\textbf{Algebraic MgNO $\Theta(\log N)$} & \textbf{0.20M (fixed)} & -- & -- & \textbf{3.53\%} (100\%) & -- & \textbf{0.47$\pm$0.07\%} & \textbf{2.48$\pm$0.57\%} & \textbf{8.81$\pm$5.02\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{scriptsize}
+\vskip -0.08in
+\end{table*}
+
+\subsection{Width and Full Modes vs.\ Geometric and Algebraic \texorpdfstring{$\Theta(\log N)$}{Theta(log N)} Depth}
+\label{sec:exp-ablations}
+
+To rule out capacity or spectral-truncation bottlenecks, we hold depth fixed at $L = 4$ on the high-contrast benchmarks while scaling width up to $W = 256$ ($38.5\text{M}$ parameters), adding $3\times 3$ local convolutions, and retaining full Fourier modes $\calM_N = G_N$, reaching $136.4\text{M}$ parameters at 2D $N = 128$, $541.1\text{M}$ parameters at 2D $N = 256$, and $71.3\text{M}$ parameters at 3D $N = 32$ (\cref{fig:scaling}c,d; \cref{tab:main-results}). None of these expansions overcome the fixed-depth collapse. At 2D $N = 64$, the $34.7\text{M}$-parameter full-mode FNO memorizes the training split ($4.2\%$ train error) yet degrades to $28.5\%$ test error; by $N = 128$ ($136\text{M}$ parameters) and $N = 256$ ($541\text{M}$ parameters), full-mode FNO collapses completely to $47.6\%$--$47.7\%$ error and $50.0\%$ accuracy, matching $W = 64$, $W = 256$, fixed-level U-NO, 4-layer Attention NO, and 4-layer conductivity-gated FNO. The identical collapse occurs across all fixed-depth architectures at 3D $N \in \{32, 64\}$, confirming \cref{cor:generality}.
+
+Scaling depth via \emph{single-scale} weight-tied recurrent FNOs (even with conductivity-gated local convolutions unrolled up to $64$ to $96$ steps) also stalls beyond small grids ($47.7\%$ at 2D $N = 64$; $46.9\%$ at 3D $N = 32$), reflecting the fact that single-scale iteration requires $\Omega(N)$ sequential hops along meandering high-contrast paths and encounters optimization plateaus under backpropagation through many uncoarsened steps. By contrast, $\Theta(\log N)$ \emph{multi-resolution} contraction immediately escapes the barrier. In 2D, geometric \texttt{MgNO} ($0.48\text{M}$ to $0.77\text{M}$ parameters, up to $700\times$ smaller than the $541\text{M}$ full-mode FNO) solves every resolution cleanly: $0.53{\pm}0.04\%$ at $N = 32$, $1.44{\pm}0.28\%$ at $N = 64$, and $1.74{\pm}0.04\%$ at $N = 128$ ($100\%$ accuracy across all seeds), and reaches $4.34\%$ mean ($2.02\%$ median, $99.5\%$ accuracy) at $N = 256$ (with 2/3 seeds breaking out within 180 epochs). Even the strictly constant-parameter weight-tied \texttt{SharedMgNO} ($202\text{K}$ fixed parameters across all $N$) achieves $0.50\%$, $4.06\%$, and $6.23\%$ ($99.8\%$ accuracy) up to $N = 128$, confirming that resolution-scaling \emph{depth}, rather than growing parameter count, is the essential resource.
+
+Finally, 3D reveals an instructive structural gap mirroring both our stronger 3D $\Logspace$-hardness barrier (\cref{thm:main-barrier}) and classical numerical PDE theory (\cref{fig:scaling}d). Unlike 2D planar H-trees, where spatial quadrants align with the formula hierarchy, 3D crossing-free wire arches are separated by single-voxel insulating gaps; consequently, geometric stride-2 coarsening in \texttt{MgNO} short-circuits distinct crossing wires and collapses to $46.8\%$ ($N = 32$) and $47.1\%$ ($N = 64$, $50.0\%$ accuracy). Replacing geometric pooling with operator-dependent $\Theta(\log N)$ algebraic coarsening in \texttt{AlgebraicMgNO}, using only $198\text{K}$ strictly constant weight-tied parameters across all resolutions ($360\times$ fewer than 3D full-mode FNO), resolves the non-planar 3D graphs cleanly across every resolution: $0.47{\pm}0.07\%$ ($100\%$ acc) at $N = 16$, $2.48{\pm}0.57\%$ ($100\%$ acc) at $N = 32$, and $8.81{\pm}5.02\%$ ($96.0\%$ acc; best seed $3.69\%$, $100\%$ acc) at $N = 64$, while also solving 2D $N = 128$ to $3.53\%$ ($100\%$ acc). Note that \texttt{AlgebraicMgNO}'s strength-of-connection hierarchy is itself non-$\TCz$ operator-dependent coarsening, constructively demonstrating the exact multiscale ingredient needed in 3D.

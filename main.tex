@@ -1,0 +1,110 @@
+%%%%%%%% ICML 2026 SUBMISSION FILE %%%%%%%%%%%%%%%%%
+
+\documentclass{article}
+
+% Recommended packages for figures and typesetting
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{hyperref}
+
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% Initial blind version for review:
+\usepackage{icml2026}
+% For preprint, use:
+% \usepackage[preprint]{icml2026}
+% For camera-ready, use:
+% \usepackage[accepted]{icml2026}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% THEOREMS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% CUSTOM MACROS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\ACz}{\mathsf{AC}^0}
+\newcommand{\TCz}{\mathsf{TC}^0}
+\newcommand{\NCone}{\mathsf{NC}^1}
+\newcommand{\Logspace}{\mathsf{L}}
+\newcommand{\BFV}{\mathsf{BFV}}
+\newcommand{\USTCON}{\mathsf{USTCON}}
+\newcommand{\poly}{\mathrm{poly}}
+\newcommand{\dpad}{\Delta_{\mathrm{pad}}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\calF}{\mathcal{F}}
+\newcommand{\calL}{\mathcal{L}}
+\newcommand{\calM}{\mathcal{M}}
+\newcommand{\calN}{\mathcal{N}}
+\newcommand{\calA}{\mathcal{A}}
+\newcommand{\calE}{\mathcal{E}}
+
+\icmltitlerunning{Complexity Barrier of Fixed-Depth Fourier Neural Operators on High-Contrast Elliptic PDEs}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Complexity Barrier of Fixed-Depth Fourier Neural Operators \\
+    on High-Contrast Elliptic PDEs}
+
+  \icmlsetsymbol{equal}{*}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Authors}{anon}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{anon}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous Author}{anon@example.com}
+
+  \icmlkeywords{Fourier Neural Operators, Circuit Complexity, Elliptic PDEs, Multiscale PDE Solvers, Multi-Resolution Neural Operators, U-NO}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_preliminaries}
+\input{sections/03_complexity_barriers}
+\input{sections/04_numerical_experiments}
+\input{sections/05_discussion_conclusion}
+
+\section*{Impact Statement}
+
+This paper presents foundational theoretical and empirical work whose goal is to advance the understanding and architectural design of neural operators for partial differential equations. There are many potential societal consequences of advancing scientific machine learning, none of which we feel must be specifically highlighted here.
+
+\bibliography{references}
+\bibliographystyle{icml2026}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% APPENDIX
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\appendix
+\onecolumn
+\input{sections/06_appendix}
+
+\end{document}

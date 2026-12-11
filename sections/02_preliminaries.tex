@@ -1,0 +1,57 @@
+\section{Preliminaries}
+\label{sec:prelim}
+
+We first formalize fixed-depth Fourier Neural Operators (FNOs) and general $\TCz$-layer neural operators (\cref{sec:prelim-fno}), then state the high-contrast elliptic PDE solving problem (\cref{sec:prelim-pde}), and recall the circuit complexity classes underlying our barriers (\cref{sec:prelim-cc}). Throughout, $d \in \{2, 3\}$ denotes the spatial dimension and $G_N := (\Z/N\Z)^d$ denotes the $N$-point periodic grid with $M := N^d$ sites and spacing $h := 1/N$.
+
+\subsection{Fourier Neural Operators and Fixed-Depth Neural Operators}
+\label{sec:prelim-fno}
+
+An FNO maps an input field $v^{(0)} : G_N \to \R^{d_{\mathrm{in}}}$ to an output $\hat{u} : G_N \to \R^{d_{\mathrm{out}}}$ by lifting channels to width $W$, applying $L$ Fourier spectral layers, and projecting back to the output space \citep{li2021fourier,kovachki2023neural}.
+
+\begin{definition}[Fixed-Depth Fourier Neural Operator]
+\label{def:fno}
+Let $L \in \N$ be a fixed depth independent of grid resolution $N$. An $L$-layer FNO $\calN_N$ of channel width $W = W(N)$ on $G_N$ computes $v^{(1)}, \dots, v^{(L+1)} : G_N \to \R^W$ and $\hat{u} : G_N \to \R^{d_{\mathrm{out}}}$ via
+\begin{align}
+v^{(1)}(x) &= P\bigl(v^{(0)}(x)\bigr), \nonumber \\
+v^{(\ell+1)}(x) &= \sigma\!\left(W_\ell v^{(\ell)}(x) + \calF_N^{-1}\!\left(R_\ell \cdot \calF_N v^{(\ell)}\right)(x) + b_\ell\right), \label{eq:fno-layer} \\
+\hat{u}(x) &= Q\bigl(v^{(L+1)}(x)\bigr), \nonumber
+\end{align}
+for $\ell = 1, \dots, L$, where $P, Q$ are pointwise affine (or constant-depth MLP) maps, $W_\ell \in \R^{W \times W}$ and $b_\ell \in \R^W$ are channel-mixing parameters, $\sigma$ is a pointwise activation (e.g., $\mathrm{ReLU}$ or $\mathrm{GELU}$), $\calF_N$ is the $d$-dimensional FFT on $G_N$, and $R_\ell(k) \in \C^{W \times W}$ is a spectral multiplier supported on modes $\calM_N \subseteq G_N$.
+\end{definition}
+
+While standard FNOs fix both width $W = O(1)$ and mode count $|\calM_N| = O(1)$, our lower bounds allow polynomial width $W(N) = \poly(N)$ and full spectral modes $\calM_N = G_N$, restricting only the depth $L = O(1)$. Following standard circuit-complexity analyses of neural networks \citep{merrill2023parallelism}, we model arithmetic at bounded precision, specifically $p(N)$-bit fixed-point numbers with $p(N) = O(\log N)$ (or more generally $\poly(N)$) bits, which also subsumes bounded-exponent floating-point arithmetic (formal encoding details in \cref{app:tc0}). A family $\{\calN_N\}_{N \ge 1}$ is \emph{uniform} if its parameters at resolution $N$ follow a fixed or uniformly generated rule (as in discretization-invariant FNOs), and \emph{non-uniform} if weights may vary arbitrarily with $N$.
+
+\begin{definition}[$\TCz$-Layer Fixed-Depth Neural Operator]
+\label{def:tc0-no}
+A family $\{\calN_N\}_{N \ge 1}$ on $G_N$ is a \emph{$\TCz$-layer fixed-depth neural operator} if each $\calN_N = \Phi_L^{(N)} \circ \dots \circ \Phi_1^{(N)}$ composes $L = O(1)$ layers, each computable by a constant-depth threshold circuit in $\TCz$ (uniform or non-uniform, matching the parameter regime).
+\end{definition}
+
+This class encompasses FNOs alongside fixed-depth attention and Transformer neural operators \citep{li2023transformer,wu2024transolver}, DeepONets \citep{lu2021learning}, fixed-depth graph neural operators, and constant-level multi-resolution architectures.
+
+\subsection{High-Contrast Elliptic PDE Learning Task}
+\label{sec:prelim-pde}
+
+We study the divergence-form elliptic PDE $-\nabla \cdot (a(x)\nabla u(x)) = f(x)$ on the periodic $d$-torus, discretized on $G_N$ via conservative finite volumes (5-point stencil in 2D, 7-point stencil in 3D). Given a positive cell-centered coefficient field $a : G_N \to \R_{>0}$ with harmonic-mean edge transmissibility $a_{xy} := \frac{2a(x)a(y)}{a(x) + a(y)}$ between adjacent sites $x \sim y$, the discrete elliptic equation reads
+\begin{equation}
+\label{eq:discrete-pde}
+(\calL_a u)(x) := \frac{1}{h^2} \sum_{y \sim x} a_{xy}\,\bigl(u(x) - u(y)\bigr) = f(x), \qquad x \in G_N,
+\end{equation}
+where $f$ and $u$ satisfy the zero-mean conditions $\sum_{x \in G_N} f(x) = \sum_{x \in G_N} u(x) = 0$. The periodic grid aligns directly with the FFT domain of FNOs, while our barriers carry over verbatim to Dirichlet boundary conditions on $[0,1]^d$ and arithmetic-mean stencils (\cref{app:resistor}). We quantify heterogeneity via the \emph{contrast} $\kappa(a) := \max_x a(x) / \min_x a(x)$ and measure accuracy in the normalized discrete $L^2$ norm $\|u\|_{L^2(G_N)} := \bigl(N^{-d}\sum_{x \in G_N} |u(x)|^2\bigr)^{1/2}$.
+
+\begin{definition}[Uniform Elliptic PDE Solver]
+\label{def:uniform-solver}
+Let $\calA_N(\kappa)$ be the set of $p$-bit positive coefficient fields on $G_N$ with $\kappa(a) \le \kappa$, and let $\calF_N$ be a class of zero-mean forcings. A solver family $\{\calN_N\}_{N \ge 1}$ \emph{uniformly solves} the discrete elliptic PDE over contrast schedule $\kappa(N)$ to relative $L^2$ accuracy $\varepsilon \in (0, 1)$ if, for all sufficiently large $N$ and all $(a, f) \in \calA_N(\kappa(N)) \times \calF_N$, the prediction $\hat{u} = \calN_N(a, f)$ satisfies
+\begin{equation}
+\label{eq:rel-l2}
+\|\hat{u} - u\|_{L^2(G_N)} \le \varepsilon\,\|u\|_{L^2(G_N)}, \qquad \text{where } u = \calL_a^{-1} f.
+\end{equation}
+\end{definition}
+
+In classical numerical PDE theory, \cref{def:uniform-solver} corresponds to a \emph{robust} (mesh- and coefficient-uniform) elliptic solver \citep{hackbusch1985multi,trottenberg2001multigrid,saad2003iterative}. Direct sparse factorization methods such as nested dissection \citep{george1973nested} uniformly solve $\calL_a u = f$ across arbitrary positive coefficients and contrasts. Among iterative methods, geometric multigrid and Laplacian-preconditioned conjugate gradient reach relative error $\varepsilon$ in a mesh-independent number of iterations under bounded contrast ($\kappa(N) = O(1)$), while algebraic multigrid \citep{xu2017algebraic} and parallel symmetric diagonally dominant (SDD) Laplacian solvers \citep{spielman2004nearly,peng2014efficient} extend uniform solvability to polynomial contrast ($\kappa(N) = \poly(N)$, representable in $O(\log N)$ bits) with near-linear work and polylogarithmic parallel depth.
+
+\subsection{Circuit Complexity Preliminaries}
+\label{sec:prelim-cc}
+
+We recall three standard complexity classes for decision problems on $n$-bit inputs \citep{barrington1990uniformity,vollmer1999introduction,arora2009computational}: $\TCz$ consists of languages decidable by polynomial-size, constant-depth circuits of unbounded fan-in $\mathrm{AND}$, $\mathrm{OR}$, $\mathrm{NOT}$, and $\mathrm{MAJ}$ (threshold) gates (uniform by default; non-uniform denoted $\TCz/\poly$); $\NCone$ consists of languages decidable by polynomial-size, $O(\log n)$-depth circuits of fan-in-$2$ Boolean gates; and $\Logspace$ consists of languages decidable by deterministic Turing machines using $O(\log n)$ memory.
+
+They satisfy $\ACz \subsetneq \TCz \subseteq \NCone \subseteq \Logspace$, where $\ACz$ omits threshold gates. Separating $\TCz$ from $\NCone$ and $\Logspace$ is a central open problem, with $\TCz \subsetneq \NCone$ and $\TCz \subsetneq \Logspace$ (and their non-uniform counterparts $\NCone, \Logspace \not\subseteq \TCz/\poly$) widely conjectured. Our reductions in \cref{sec:barriers} use two canonical complete problems under $\ACz$ reductions: \emph{Balanced Boolean Formula Evaluation} ($\BFV$), deciding whether a balanced $\{\land, \lor\}$-formula of depth $O(\log n)$ evaluates to $1$ ($\NCone$-complete; \citealp{buss1987boolean,vollmer1999introduction}), and \emph{Undirected $s$-$t$ Connectivity} ($\USTCON$), deciding whether vertices $s$ and $t$ lie in the same connected component of an undirected graph $G = (V, E)$ ($\Logspace$-complete; \citealp{reingold2008undirected}).

@@ -1,0 +1,33 @@
+\section{Discussion and Conclusion}
+\label{sec:conclusion}
+
+Our complexity barriers depend critically on contrast growing with resolution ($\kappa(N) = \poly(N)$). In the complementary fixed-coefficient ($\kappa = 1$) and bounded-contrast ($\kappa(N) = O(1)$) regimes, fixed-depth FNOs are well-suited for uniform elliptic PDE solving: on the periodic grid, $a_{\min}(-\Delta_h) \preceq \calL_a \preceq a_{\max}(-\Delta_h)$, so classical Laplacian-preconditioned Richardson or Chebyshev iteration contracts the energy error at a mesh-independent rate $\rho = (\kappa - 1)/(\kappa + 1) < 1$ (or $(\sqrt{\kappa}-1)/(\sqrt{\kappa}+1)$), requiring only a resolution-independent number of Fourier-preconditioned steps. As soon as $\kappa$ grows with $N$, however, the contraction factor approaches $1$ and fixed depth breaks down, producing the sharp contrast dichotomy summarized in \cref{tab:dichotomy}.
+
+\begin{table}[t]
+\centering
+\caption{Contrast dichotomy for uniform elliptic PDE solving with spectral neural operators.}
+\label{tab:dichotomy}
+\vskip 0.06in
+\begin{scriptsize}
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcc@{}}
+\toprule
+PDE Regime ($\kappa(N)$) & Fixed-Depth FNO? & Required Depth / Hierarchy \\
+\midrule
+Constant ($\kappa = 1$) & Yes (exact) & $L = 1$ spectral layer \\
+Bounded ($\kappa = O(1)$) & Yes (uniform) & $L = O(1)$ independent of $N$ \\
+2D high-contrast ($\poly(N)$) & No ($\NCone{=}\TCz$) & $\Theta(\log N)$ geom.\ U-NO/MgNO \\
+3D high-contrast ($\poly(N)$) & No ($\Logspace{=}\TCz$) & $\Theta(\log N)$ alg.\ multi-res. \\
+\bottomrule
+\end{tabular}%
+}
+\end{scriptsize}
+\vskip -0.08in
+\end{table}
+
+These findings provide direct complexity-theoretic grounding for the neural operator community's progression toward multi-resolution spectral architectures. Widening channels, retaining full Fourier modes, or substituting attention layers cannot overcome the constant-depth ceiling; likewise, multi-resolution networks with a constant number of coarsening levels (such as fixed-depth U-NOs) remain inside $\TCz$ (\cref{cor:generality}). Uniformly solving high-contrast elliptic PDEs across resolutions calls for multi-resolution spectral hierarchies whose coarsening depth scales as $\Theta(\log N)$, directly supporting resolution-scaling U-shaped Neural Operators (U-NOs; \citealp{rahman2023uno}) and multigrid neural operators \citep{he2024mgno,li2020multipole}. Moreover, our empirical study highlights two complementary architectural principles: first, weight-tied multi-resolution coarsening preserves discretization invariance in \emph{parameter count} while contracting spatial scale in $\Theta(\log N)$ depth (avoiding the path-length stall observed in single-scale recurrent unrolling); second, while geometric coarsening suffices for planar 2D hierarchies, non-planar 3D high-contrast topologies benefit from operator-dependent algebraic coarsening \citep{xu2017algebraic} so coarse levels respect strong physical couplings across narrow insulating gaps.
+
+Several open questions remain: characterizing intermediate contrast scalings such as $\kappa = \Theta(\log N)$, analyzing average-case complexity over natural permeability distributions (such as random log-normal or near-percolation fields), and determining whether 2D grid elliptic PDEs admit an $\Logspace$-hardness reduction under $\TCz$ reductions or strictly sit at $\NCone$.
+
+In summary, despite the global receptive field of FFT layers, fixed-depth FNOs and all fixed-depth $\TCz$-layer neural operators cannot uniformly solve high-contrast elliptic PDEs without collapsing $\NCone = \TCz$ in 2D and $\Logspace = \TCz$ in 3D, pinpointing resolution-scaling multi-resolution depth (geometric in 2D, algebraic in 3D) as essential for uniform multiscale solvers.

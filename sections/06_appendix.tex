@@ -1,0 +1,127 @@
+\section{Bounded-Precision Arithmetic and FFT Simulation in \texorpdfstring{$\TCz$}{TC0}}
+\label{app:tc0}
+
+We formalize the arithmetic precision model and prove \cref{thm:fno-tc0} and \cref{cor:generality}.
+
+\paragraph{Arithmetic model.}
+Fix precision $p = p(N) = O(\log N)$ (or more generally $p(N) = \poly(N)$), and let $\mathbb{F}_p$ denote the set of signed fixed-point numbers with $p$ integer bits and $p$ fractional bits (representable in $2p+1$ bits in two's complement). Standard bounded-exponent floating-point arithmetic with $p$-bit mantissa and $\poly(N)$-bounded exponent reduces to $\poly(N)$-bit fixed point by aligning exponents in $\TCz$.
+
+\begin{lemma}[Arithmetic and FFT in Uniform $\TCz$]
+\label{lem:fft-tc0}
+Let $p(N) = \poly(N)$ and $K(N) = \poly(N)$.
+\begin{enumerate}
+  \item Multiplication of two elements of $\mathbb{F}_p$ (rounded to $\mathbb{F}_p$) and iterated addition of $K$ elements of $\mathbb{F}_p$ lie in $\mathsf{DLOGTIME}$-uniform $\TCz$ \citep{chandra1984constant,hesse2002uniform}.
+  \item For every $d \in \{2, 3\}$, the $d$-dimensional discrete Fourier transform $\calF_N$ and its inverse $\calF_N^{-1}$ on $G_N = (\Z/N\Z)^d$ over $\mathbb{F}_p$ lie in $\mathsf{DLOGTIME}$-uniform $\TCz$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part 1 follows directly from the classical uniform $\TCz$ circuits for iterated integer addition and multiplication \citep{chandra1984constant,hesse2002uniform}. For Part 2, each output coordinate of $\calF_N v$ on channel $c \in \{1,\dots,W\}$ and frequency $k \in G_N$ equals
+\[
+(\calF_N v)_c(k) = N^{-d/2} \sum_{x \in G_N} v_c(x)\,e^{-2\pi\mathrm{i}\langle k, x\rangle/N}.
+\]
+The trigonometric twiddle factors $\cos(2\pi m/N)$ and $\sin(2\pi m/N)$ for $m \in \{0,\dots,N-1\}$ are computable to $p$-bit accuracy in $\mathsf{DLOGTIME}$-uniform $\TCz$ via truncated Taylor series of order $O(p)$ using uniform $\TCz$ iterated multiplication and division \citep{hesse2002uniform}. Multiplying $v_c(x)$ by the corresponding complex twiddle factor and summing over all $M = N^d = \poly(N)$ grid sites uses a single constant-depth iterated addition circuit per output entry. Evaluating all $M \cdot W = \poly(N)$ entries in parallel computes $\calF_N$ (and identically $\calF_N^{-1}$) in constant depth and polynomial size.
+\end{proof}
+
+\paragraph{Proof of \cref{thm:fno-tc0} and \cref{cor:generality}.}
+In each FNO layer (\cref{eq:fno-layer}), we apply $\calF_N$ in uniform $\TCz$ (\cref{lem:fft-tc0}), perform spectral channel mixing $\sum_{c'=1}^W R_\ell(k)_{c,c'}(\calF_N v)_{c'}(k)$ over $W = \poly(N)$ channels using parallel multiplications and iterated addition in $\TCz$, apply $\calF_N^{-1}$ in $\TCz$, add the pointwise skip term $W_\ell v^{(\ell)}(x) + b_\ell$ in $\TCz$, and apply the pointwise $\TCz$-computable activation $\sigma$ (exact for $\mathrm{ReLU}$, and $p$-bit rational/piecewise-polynomial approximations for $\mathrm{GELU}$). Composing $L = O(1)$ layers together with lifting $P$ and projection $Q$ multiplies circuit depth by a constant factor $O(L) = O(1)$ and preserves polynomial size, placing $\{\calN_N\}$ in uniform $\TCz$ when parameters are uniformly generated and in $\TCz/\poly$ when parameters are arbitrary non-uniform advice strings. \cref{cor:generality} follows identically from closure of $\TCz$ (and $\TCz/\poly$) under constant-depth composition.
+
+\paragraph{Stage-by-stage Cooley--Tukey rounding stability.}
+Practical GPU implementations evaluate $\calF_N$ via $O(\log N)$ butterfly stages, rounding to $p$ bits after each stage. For any $L = O(1)$-layer FNO with $\poly(N)$-bounded weights and $O(1)$-Lipschitz activations ($\mathrm{ReLU}$ or $\mathrm{GELU}$), the operator is $\poly(N)$-Lipschitz with respect to intermediate perturbations. Consequently, the discrepancy between stage-rounded Cooley--Tukey evaluation and exact-$\calF_N$ evaluation is $O(\poly(N)\cdot 2^{-p})$, which vanishes as $o(1)$ whenever $p \ge C \log_2 N$ for a sufficiently large constant $C$ and therefore cannot cross the macroscopic $\Theta(1)$ readout margin of \cref{prop:readout}. \qed
+
+\section{Three-Pad Resistor Network and Macroscopic \texorpdfstring{$L^2$}{L2} Separation}
+\label{app:resistor}
+
+We provide the exact construction and proof of \cref{prop:readout}.
+
+\paragraph{Construction.}
+Let $N$ be divisible by $4$ (sufficiently large), $M := N^d$, and fix three conductivity levels $a(x) \in \{1, M^2, M^4\}$, giving polynomial contrast $\kappa(N) = M^4 = N^{4d} = \poly(N)$ representable in $4d\log_2 N + 1 = O(\log N)$ bits. Inside an insulating background ($a = 1$) on $G_N$:
+\begin{enumerate}
+  \item Place three disjoint cubic conductive pads $P_s, P_g, P_t \subset G_N$ of side length $S = N/4$ (each having exact volume $4^{-d} M$) and conductivity $a = M^4$, separated by single-cell insulating gaps, with designated terminal sites $s \in P_s$, $g \in P_g$, and $t \in P_t$.
+  \item Place a routing region $B \subset G_N$ disjoint from the pads (separated by insulating cells) containing a high-conductivity subgraph $H$ ($a = M^4$) attached via single wire feeds to $P_s$ and $P_t$, and never touching $P_g$.
+  \item Place two single-cell calibration bridges $c_0, c_1$ of conductivity $a = M^2$: $c_0$ is adjacent to one site $s_0 \in P_s$ and one site $g_0 \in P_g$, and $c_1$ is adjacent to one site $t_1 \in P_t$ and one site $g_1 \in P_g$, with all remaining $2d-2$ neighbors of $c_0$ and $c_1$ insulating ($a = 1$).
+\end{enumerate}
+Define the instance-independent zero-mean dipole forcing $f_N(x) := h^{-2} M^2 (\mathbf{1}_s(x) - \mathbf{1}_g(x))$ and readout functional
+\[
+\dpad(w) := \frac{1}{|P_t|}\sum_{x \in P_t} w(x) - \frac{1}{|P_g|}\sum_{x \in P_g} w(x).
+\]
+
+\begin{proof}[Proof of \cref{prop:readout}]
+Write $I(x) := h^2 f_N(x) = M^2(\mathbf{1}_s(x) - \mathbf{1}_g(x))$, so the discrete PDE \cref{eq:discrete-pde} is the Kirchhoff system $\sum_{y \sim x} a_{xy}(u(x) - u(y)) = I(x)$. Let $V := u(s) - u(g)$ and let $\calE_a(u) := \sum_{\{x,y\}} a_{xy}(u(x) - u(y))^2$ denote the Dirichlet energy.
+
+\emph{Step 1 (Maximum principle and non-circular bound on $V$).}
+By the discrete maximum principle for harmonic functions away from $\{s, g\}$, $u(g) \le u(x) \le u(s)$ for all $x \in G_N$, and multiplying the Kirchhoff equation by $u$ yields $\calE_a(u) = \sum_x I(x) u(x) = M^2 V$. Consider any shortest grid path $\gamma_{sg}$ from $s$ through $P_s$, $c_0$, and $P_g$ to $g$. Along the two edges incident to $c_0$, the harmonic-mean transmissibility is $\alpha := \frac{2 M^4 M^2}{M^4 + M^2} = \frac{2 M^2}{1 + M^{-2}}$, while every internal pad edge has transmissibility $M^4$. Hence the path resistance satisfies
+\[
+R(\gamma_{sg}) := \sum_{e \in \gamma_{sg}} \frac{1}{a_e} \le \frac{2dN}{M^4} + \frac{2}{\alpha} = \frac{1 + M^{-2}}{M^2} + O(N M^{-4}) \le \frac{2}{M^2}
+\]
+for all sufficiently large $N$. By Cauchy--Schwarz along $\gamma_{sg}$, $V^2 = \bigl(\sum_{e \in \gamma_{sg}} \Delta_e u\bigr)^2 \le R(\gamma_{sg})\calE_a(u) \le 2V$, giving the uniform upper bounds $V \le 2$ and $\calE_a(u) \le 2 M^2$.
+
+\emph{Step 2 (Equipotential wires and pads).}
+For any two sites $x, y$ joined by a path of at most $M$ high-conductivity ($a = M^4$) cells, Cauchy--Schwarz along the path yields
+\[
+|u(x) - u(y)| \le \sqrt{\frac{M}{M^4}\calE_a(u)} \le \sqrt{\frac{2}{M}} = O(M^{-1/2}).
+\]
+Thus each pad $P_s, P_g, P_t$ is equipotential up to $O(M^{-1/2})$, and if $P_s$ and $P_t$ are connected in $H$, then $|u(t) - u(s)| = O(M^{-1/2})$.
+
+\emph{Step 3 (Calibration currents and background leakage).}
+Every edge adjacent to at least one insulator ($a = 1$) has harmonic-mean transmissibility $a_{xy} \le \frac{2 \cdot 1 \cdot M^4}{1 + M^4} < 2$. Since there are at most $dM$ edges in $G_N$ and $|u(x) - u(y)| \le V \le 2$, the total current crossing any cut consisting solely of insulator-adjacent edges is bounded by $2 d M V \le 4 d M$. At calibration cell $c_0$, Kirchhoff's law gives $\alpha(u(c_0) - u(s_0)) + \alpha(u(c_0) - u(g_0)) + O(V) = 0$, so $u(c_0) = \frac{1}{2}(u(s_0) + u(g_0)) + O(M^{-2})$ and the net current flowing from $P_s$ into $c_0$ equals $\frac{\alpha}{2}(u(s_0) - u(g_0)) + O(1) = M^2(u(s) - u(g)) + O(M^{3/2})$. Identically, the current flowing from $P_t$ into $c_1$ equals $M^2(u(t) - u(g)) + O(M^{3/2})$.
+
+\emph{Step 4 (YES vs.\ NO voltage-divider separation).}
+If $P_s$ and $P_t$ are disconnected in $H$, let $C_t$ be the $\kappa$-connected component containing $P_t$. Summing Kirchhoff's law over $C_t$ (which contains neither $s$ nor $g$) balances the $c_1$ current against insulator leakage: $M^2(u(t) - u(g)) = O(M^{3/2})$, hence $\dpad(u) = O(M^{-1/2})$. Summing over $C_s$ similarly gives $M^2 = M^2 V + O(M^{3/2})$, so $V = 1 \pm O(M^{-1/2})$. Conversely, if $P_s$ and $P_t$ are connected in $H$, summing Kirchhoff's law over the merged component $C_s = C_t$ yields $M^2 = M^2(u(s) - u(g)) + M^2(u(t) - u(g)) + O(M^{3/2}) = 2 M^2 V + O(M^{3/2})$, so $V = \frac{1}{2} \pm O(M^{-1/2})$ and $\dpad(u) = \frac{1}{2} \pm O(M^{-1/2})$.
+
+\emph{Step 5 (Macroscopic $L^2$ stability).}
+Since $\sum_{x \in G_N} u(x) = 0$ and $u(g) \le u(x) \le u(s)$, we have $|u(x)| \le V$ everywhere and hence $\|u\|_{L^2(G_N)} \le V \le 1 + O(M^{-1/2})$. For any prediction $\hat{u}$, applying Cauchy--Schwarz over $|P_t| = |P_g| = 4^{-d} M$ gives
+\[
+|\dpad(\hat{u}) - \dpad(u)| \le \frac{1}{|P_t|}\sum_{x \in P_t} |\hat{u}(x) - u(x)| + \frac{1}{|P_g|}\sum_{x \in P_g} |\hat{u}(x) - u(x)| \le 2 \cdot 2^d \|\hat{u} - u\|_{L^2(G_N)}.
+\]
+Choosing $\varepsilon_0 := \frac{1}{10 \cdot 2^d}$ ($\frac{1}{40}$ in 2D and $\frac{1}{80}$ in 3D), whenever $\|\hat{u} - u\|_{L^2(G_N)} \le \varepsilon_0 \|u\|_{L^2(G_N)}$ we obtain $|\dpad(\hat{u}) - \dpad(u)| \le \frac{1}{5} + O(M^{-1/2}) < \frac{1}{4}$ for all sufficiently large $N$, strictly separating $\dpad(\hat{u}) > \frac{1}{4}$ (YES) from $\dpad(\hat{u}) < \frac{1}{4}$ (NO).
+\end{proof}
+
+\paragraph{Dirichlet boundary conditions and arithmetic-mean stencils.}
+Replacing zero-mean periodic boundary conditions with Dirichlet pins $u|_{P_s} = 1, u|_{P_g} = 0$ (dropping $c_0$) yields the identical voltage-divider separation on $P_t$. Replacing harmonic-mean transmissibility with arithmetic-mean transmissibility $(a(x)+a(y))/2$ preserves the leakage bound verbatim after widening insulating buffers from $1$ to $2$ cells, since any path crossing a 2-cell insulator traverses an edge between two $a=1$ sites of transmissibility $1$.
+
+\section{Explicit \texorpdfstring{$\ACz$}{AC0} Grid Embeddings in 2D and 3D}
+\label{app:embeddings}
+
+We give the explicit crossing-free grid layouts completing the proof of \cref{thm:main-barrier}.
+
+\begin{lemma}[2D Alternating Series-Parallel H-Tree Embedding of $\BFV$]
+\label{lem:embed-2d}
+Every balanced $\{\land, \lor\}$-formula $\varphi$ of depth $2k = O(\log n)$ can be mapped in $\ACz$ to a crossing-free conductivity subgraph $H_\varphi$ inside a $W_k \times H_k$ grid box with $W_k, H_k = O(2^k) = \poly(n)$ such that its left and right terminals are connected by a high-conductivity path if and only if $\varphi = 1$.
+\end{lemma}
+
+\begin{proof}
+By standard formula balancing \citep{buss1987boolean,vollmer1999introduction}, any $\BFV$ instance reduces in $\ACz$ to a complete binary tree of depth $2k$ whose levels strictly alternate between $\land$ (even depth) and $\lor$ (odd depth), with $4^k$ leaf bits $x_0, \dots, x_{4^k-1}$. We define the embedding inductively:
+\begin{itemize}
+  \item \emph{Base case ($k=0$, single leaf bit $b$):} A $3 \times 3$ block with wire cells at $(0, 1)$ and $(2, 1)$ and center switch $(1, 1)$ set to conductivity $M^4$ if $b=1$ and $1$ if $b=0$ (all other cells insulating).
+  \item \emph{Induction step ($k-1 \to k$):} Four sub-blocks $B_{00}, B_{01}, B_{10}, B_{11}$ of size $W_{k-1} \times H_{k-1}$ are composed via two inner $\land$-gates (horizontal series connection of $B_{00}$--$B_{01}$ and $B_{10}$--$B_{11}$ using a 1-cell wire join at their shared mid-row) and one outer $\lor$-gate (vertical parallel stacking separated by a 1-cell insulating row, bridged by vertical left-fork and right-merge wire buses on the outer columns).
+\end{itemize}
+Dimensions satisfy $W_k = 2 W_{k-1} + 3$ and $H_k = 2 H_{k-1} + 1$, so $W_k, H_k = \Theta(2^k) = \poly(n)$. By Shannon's series-parallel correspondence, the left and right terminals are connected if and only if $\varphi = 1$. Because the recursive quadrant splits correspond to fixed bit-slices of the 2D coordinates $(x, y)$, determining whether $(x, y)$ lies on a fixed fork/join wire or at the switch center of a specific leaf requires only constant-depth coordinate comparisons and reading at most one input bit, placing the entire grid construction in $\ACz$.
+\end{proof}
+
+\begin{lemma}[3D Crossing-Free Layered Wire-Arch Embedding of $\USTCON$]
+\label{lem:embed-3d}
+Every undirected graph $G = (\{0, \dots, n-1\}, E)$ with adjacency matrix $A \in \{0,1\}^{n \times n}$ and terminals $s, t \in \{0,\dots,n-1\}$ can be mapped in $\ACz$ to a crossing-free conductivity subgraph $H_G$ inside a $(2n-1)^3$ sub-grid of $B$ such that the vertex-$s$ and vertex-$t$ terminals are connected by a high-conductivity path if and only if $(G, s, t) \in \USTCON$.
+\end{lemma}
+
+\begin{proof}
+Using local coordinates $(x, y, z) \in \{0, \dots, 2n-2\}^3$ inside $B$, set a cell to high conductivity ($M^4$) if and only if it belongs to one of three wire sets:
+\begin{enumerate}
+  \item \emph{Vertex bus lines:} $\{(2v, y, 0) : 0 \le y \le 2n-2\}$ for each vertex $v \in \{0, \dots, n-1\}$.
+  \item \emph{Vertex pillars:} $\{(2v, 2v, z) : 0 \le z \le 2n-2\}$ for each vertex $v \in \{0, \dots, n-1\}$.
+  \item \emph{Edge arches:} For each pair $0 \le i < j \le n-1$ with $A_{ij} = 1$, include the horizontal span $\{(x, 2i, 2j) : 2i \le x \le 2j\}$ and the right riser $\{(2j, 2i, z) : 0 \le z \le 2j\}$.
+\end{enumerate}
+Each present edge arch $(i, j)$ contacts vertex $i$'s pillar at $(2i, 2i, 2j)$ and vertex $j$'s bus line at $(2j, 2i, 0)$, joining vertices $i$ and $j$. We verify that no unintended adjacencies occur: distinct vertex buses sit at even $x$-coordinates $2v$, separated by $\ell_1$-distance at least $2$; distinct vertex pillars differ in both $x$ and $y$ by at least $2$; edge arches for different source vertices $i \neq i'$ reside in distinct $y$-planes $2i$ and $2i'$, separated by $\ell_1$-distance at least $2$; and within a fixed plane $y = 2i$, any two arches $(i, j)$ and $(i, j')$ with $j' < j$ never touch because the arch $(i, j')$ terminates at $x = 2j' \le 2j - 2$ (distance at least $2$ from the riser of $(i, j)$ at $x = 2j$) and lies at height $z \le 2j' \le 2j - 2$ (distance at least $2$ below the horizontal span of $(i, j)$ at $z = 2j$). Connecting the south endpoints of buses $s$ and $t$ via disjoint feeders to $P_s$ and $P_t$ ensures connectivity in $H_G$ matches $\USTCON$ exactly. Testing membership of $(x, y, z)$ in the three wire sets checks only coordinate parities, integer inequalities, and a single bit $A_{ij}$, which lies in $\ACz$.
+\end{proof}
+
+\section{Experimental Details and Additional Diagnostics}
+\label{app:experiments}
+
+\paragraph{Dataset generation and solver accuracy.}
+All 21 datasets (7.3 GB total) are generated using conservative finite-volume assembly with harmonic-mean edge transmissibilities and zero-mean normalization (\cref{eq:discrete-pde}). Ground-truth solutions are solved via \texttt{scipy.sparse.linalg.spsolve} in 2D ($N \le 256$) and 3D ($N=16$), and classical Ruge--Stuben AMG (\texttt{pyamg.ruge\_stuben\_solver}) preconditioned CG in 3D ($N \in \{32, 64\}$). Every sample in every dataset satisfies relative residual $\|\calL_a u - f\|_2 / \|f\|_2 \le 2.5 \times 10^{-8}$, and all connectivity instances are additionally verified by exact breadth-first search on the high-conductivity wire graph. Dataset sizes (train / val / test) are: 2000/400/400 for 2D $N \in \{32, 64, 128\}$ ($\kappa=10^8$), 1000/200/200 for 2D $N=256$ ($\kappa=10^8$), 1600/300/300 for the 2D $N=128$ contrast sweep ($\kappa \in \{10^2, 10^4, 10^6\}$), 1200/200/200 for 3D $N \in \{16, 32\}$, and 500/100/100 for 3D $N=64$. All connectivity splits are strictly 50/50 balanced between YES and NO.
+
+\paragraph{Elimination of local and density shortcuts.}
+In 2D, balanced formulas are sampled recursively via a critical-instance sampler so YES and NO formulas have matched leaf density and near-50\% threshold-on-mean-conductivity accuracy. In 3D, YES graphs are single random Hamiltonian cycles on $n$ vertices while NO graphs are two disjoint cycles of sizes $\lfloor n/2 \rfloor$ and $\lceil n/2 \rceil$ separating $s$ and $t$, ensuring identical degree sequences (all degree $2$) and identical edge counts ($m=n$). Thresholding the mean log-conductivity on test splits yields $55.5\%$ at 3D $N=32$ and $47.0\%$ at 3D $N=64$ (random chance).
+
+\paragraph{Architectures and training protocol.}
+All models are built on \texttt{neuraloperator} v2.0 (\texttt{FNO}, \texttt{UNO}, \texttt{FNOBlocks}, \texttt{SpectralConv}, \texttt{GridEmbeddingND}) and trained on NVIDIA A100-SXM4-40GB GPUs with AdamW (weight decay $10^{-4}$), cosine learning-rate annealing, gradient clipping at norm $1.0$, and \texttt{neuralop.losses.LpLoss(d=dim, p=2)}. Default truncated modes retain $16$ modes per axis in 2D and $8$ per axis in 3D; full-mode runs set $\calM_N = G_N$ (up to $256^2$ in 2D and $32^3$ in 3D). \texttt{MgNO} builds $J = \log_2 N - 1$ spatial levels down to a $4^d$ coarse grid with periodic $3\times 3(\times 3)$ residual smoothers, dual average+max coefficient restriction pyramids, and a 2-layer full-mode coarse \texttt{FNOBlocks} solve; \texttt{SharedMgNO} ties all smoother, restriction, fusion, and projection weights across levels for a constant $201{,}985$-parameter count. \texttt{AlgebraicMgNO} constructs $\Theta(\log N)$ unsmoothed-aggregation AMG levels via \texttt{pyamg.strength.symmetric\_strength\_of\_connection} ($\theta = 0.1$) and \texttt{standard\_aggregation} purely from $\calL_a$ (never using $f$, $u$, or labels), computes exact log-space harmonic-mean transitions on level $0$, applies weight-tied graph message-passing smoothers and coarse self-attention across 2 V-cycles ($197{,}865$ constant parameters in 3D; $197{,}673$ in 2D), and achieves $5.9\%$ validation relative $L^2$ error on 3D bounded-contrast $N=64$ ($\kappa=10$) alongside its high-contrast results in \cref{tab:main-results}.
