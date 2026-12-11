@@ -1,12 +1,10 @@
 \section{Preliminaries}
 \label{sec:prelim}
 
-We first formalize fixed-depth Fourier Neural Operators (FNOs) and general $\TCz$-layer neural operators (\cref{sec:prelim-fno}), then state the high-contrast elliptic PDE solving problem (\cref{sec:prelim-pde}), and recall the circuit complexity classes underlying our barriers (\cref{sec:prelim-cc}). Throughout, $d \in \{2, 3\}$ denotes the spatial dimension and $G_N := (\Z/N\Z)^d$ denotes the $N$-point periodic grid with $M := N^d$ sites and spacing $h := 1/N$.
-
 \subsection{Fourier Neural Operators and Fixed-Depth Neural Operators}
 \label{sec:prelim-fno}
 
-An FNO maps an input field $v^{(0)} : G_N \to \R^{d_{\mathrm{in}}}$ to an output $\hat{u} : G_N \to \R^{d_{\mathrm{out}}}$ by lifting channels to width $W$, applying $L$ Fourier spectral layers, and projecting back to the output space \citep{li2021fourier,kovachki2023neural}.
+Throughout, $d \in \{2, 3\}$ denotes the spatial dimension and $G_N := (\Z/N\Z)^d$ denotes the $N$-point periodic grid with $M := N^d$ sites and spacing $h := 1/N$. An FNO maps an input field $v^{(0)} : G_N \to \R^{d_{\mathrm{in}}}$ to an output $\hat{u} : G_N \to \R^{d_{\mathrm{out}}}$ by lifting channels to width $W$, applying $L$ Fourier spectral layers, and projecting back to the output space \citep{li2021fourier,kovachki2023neural}.
 
 \begin{definition}[Fixed-Depth Fourier Neural Operator]
 \label{def:fno}

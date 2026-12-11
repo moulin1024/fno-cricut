@@ -1,8 +1,6 @@
 \section{Bounded-Precision Arithmetic and FFT Simulation in \texorpdfstring{$\TCz$}{TC0}}
 \label{app:tc0}
 
-We formalize the arithmetic precision model and prove \cref{thm:fno-tc0} and \cref{cor:generality}.
-
 \paragraph{Arithmetic model.}
 Fix precision $p = p(N) = O(\log N)$ (or more generally $p(N) = \poly(N)$), and let $\mathbb{F}_p$ denote the set of signed fixed-point numbers with $p$ integer bits and $p$ fractional bits (representable in $2p+1$ bits in two's complement). Standard bounded-exponent floating-point arithmetic with $p$-bit mantissa and $\poly(N)$-bounded exponent reduces to $\poly(N)$-bit fixed point by aligning exponents in $\TCz$.
 
@@ -31,8 +29,6 @@ Practical GPU implementations evaluate $\calF_N$ via $O(\log N)$ butterfly stage
 
 \section{Three-Pad Resistor Network and Macroscopic \texorpdfstring{$L^2$}{L2} Separation}
 \label{app:resistor}
-
-We provide the exact construction and proof of \cref{prop:readout}.
 
 \paragraph{Construction.}
 Let $N$ be divisible by $4$ (sufficiently large), $M := N^d$, and fix three conductivity levels $a(x) \in \{1, M^2, M^4\}$, giving polynomial contrast $\kappa(N) = M^4 = N^{4d} = \poly(N)$ representable in $4d\log_2 N + 1 = O(\log N)$ bits. Inside an insulating background ($a = 1$) on $G_N$:
@@ -82,8 +78,6 @@ Replacing zero-mean periodic boundary conditions with Dirichlet pins $u|_{P_s} =
 
 \section{Explicit \texorpdfstring{$\ACz$}{AC0} Grid Embeddings in 2D and 3D}
 \label{app:embeddings}
-
-We give the explicit crossing-free grid layouts completing the proof of \cref{thm:main-barrier}.
 
 \begin{lemma}[2D Alternating Series-Parallel H-Tree Embedding of $\BFV$]
 \label{lem:embed-2d}
